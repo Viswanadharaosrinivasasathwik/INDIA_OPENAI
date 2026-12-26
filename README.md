@@ -22,7 +22,7 @@ Real-time, mobile-first cricket match centre where fans follow a looping live ma
    cp .env.example apps/api/.env
    cp .env.example apps/web/.env.local
    ```
-   Fill in `apps/api/.env` values for `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optionally `GEMINI_API_KEY` or `GROQ_API_KEY` (`AI_PROVIDER=gemini` or `groq`). Keep `apps/web/.env.local` pointed at the API URL and WebSocket URL. AI features gracefully fall back to deterministic templates and word-list moderation when keys are absent.
+   Fill in `apps/api/.env` values for `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optionally `GEMINI_API_KEY` or `GROQ_API_KEY` (`AI_PROVIDER=gemini` or `groq`). To show real, live cricket matches, set `CRICKET_API_KEY` to a CricAPI-compatible provider key and optionally change `CRICKET_API_URL` / `CRICKET_SYNC_INTERVAL_MS`. Keep `apps/web/.env.local` pointed at the API URL and WebSocket URL. AI features gracefully fall back to deterministic templates and word-list moderation when keys are absent.
 3. **Start PostgreSQL and Redis**
    ```bash
    docker compose up -d
@@ -66,6 +66,8 @@ docker compose --profile multi up -d --build
 | `WS` | `/ws?matchId=<id>&since=<seq>` | Public | Every ball is JSON with `"type":"ball"` and increasing integer `"seq"` |
 | `POST` | `/api/matches/:id/predictions` | Bearer | `{innings,over,bucket}` (`"0-5"`, `"6-10"`, `"11+"`), locked on first ball |
 | `GET` | `/api/matches/:id/leaderboard` | Public | Live ranked prediction leaderboard (`10` exact / `3` neighbouring) |
+| `GET` | `/api/matches/:id/stats` | Public | Current-cycle Playing XI, batting/bowling scorecard, match result, and win projection |
+| `GET` | `/api/matches` | Public | Match cards for live, scheduled, completed, and provider-synchronized matches |
 | `POST` | `/api/matches/:id/chat` | Bearer | `{text}`, `5 msgs / 10s` per user (`429`), moderated (`422`) |
 | `GET` | `/api/matches/:id/chat` | Public | Last 50 non-flagged chat messages |
 | `POST` | `/api/matches/:id/ask` | Public | `{question}` → `{"answer":"..."}` |
@@ -92,6 +94,9 @@ npm run load-test -- --url ws://localhost:4000/ws --match demo --clients 50 --du
   - **Looping simulator**: Match `"demo"` bowls every `2.5s`, switches innings 1 → 2, then starts a new `cycleId` while `seq` never resets.
   - **Moderation & rate limit**: Sliding-window per-user rate limit (`5 / 10s` → `429`) executes *before* moderation (`AI` + normalized word-list fallback → `422`) to prevent abuse of AI quota.
 - **`apps/web`**: Mobile-first Next.js App Router UI with stadium scoreboard, newest-first ball feed with async commentary, over predictions, live leaderboard, realtime chat, grounded Ask box (with Web Speech API voice input + text fallback), "What did I miss?" catch-up banner, opt-in wicket notifications, offline-capable PWA shell, and role-gated Admin Dashboard.
+  - Match insight slides provide a live win projection, swipeable team Playing XI, and team batting/bowling scorecards with player and bowler totals.
+  - The authenticated home page lists live/scheduled/completed match cards. Clicking a card opens `/match/:id`; demo matches use the full realtime match centre, while provider-synchronized matches show live external scores or scheduled start times.
+- **Real-match provider sync**: `CricketMatchSyncService` polls a CricAPI-compatible `currentMatches` endpoint, upserts live/scheduled/completed matches into PostgreSQL, and refreshes provider score/status every `CRICKET_SYNC_INTERVAL_MS`. The demo simulator remains separate and continues to run only for the demo match.
 
 ## Deployment
 

@@ -15,6 +15,9 @@ const envSchema = z.object({
   AI_PROVIDER: z.enum(["gemini", "groq"]).default("gemini"),
   GEMINI_API_KEY: z.string().optional(),
   GROQ_API_KEY: z.string().optional(),
+  CRICKET_API_KEY: z.string().optional(),
+  CRICKET_API_URL: z.string().url().default("https://api.cricapi.com/v1/currentMatches"),
+  CRICKET_SYNC_INTERVAL_MS: z.coerce.number().int().positive().default(30_000),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;

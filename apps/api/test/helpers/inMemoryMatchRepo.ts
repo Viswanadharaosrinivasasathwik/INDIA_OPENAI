@@ -25,6 +25,12 @@ export class InMemoryMatchRepository implements MatchRepository {
       currentCycleId: overrides.currentCycleId ?? crypto.randomUUID(),
       lastSeq: overrides.lastSeq ?? 0,
       isSimPaused: overrides.isSimPaused ?? false,
+      scheduledAt: overrides.scheduledAt ?? null,
+      externalId: overrides.externalId ?? null,
+      externalStatus: overrides.externalStatus ?? null,
+      externalScore: overrides.externalScore ?? null,
+      source: overrides.source ?? null,
+      lastSyncedAt: overrides.lastSyncedAt ?? null,
       createdAt: overrides.createdAt ?? now,
       updatedAt: overrides.updatedAt ?? now,
     };

@@ -65,6 +65,12 @@ model Match {
   currentCycleId String
   lastSeq        Int         @default(0)
   isSimPaused    Boolean     @default(false)
+  scheduledAt    DateTime?
+  externalId     String?     @unique
+  externalStatus String?
+  externalScore  Json?
+  source         String?
+  lastSyncedAt   DateTime?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 

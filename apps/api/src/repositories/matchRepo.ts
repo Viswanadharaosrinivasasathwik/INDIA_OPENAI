@@ -1,4 +1,4 @@
-import type { Ball, Match, PrismaClient } from "@prisma/client";
+import type { Ball, Match, PrismaClient, Prisma } from "@prisma/client";
 import type { BallDTO, ExtraType, MatchDTO, MatchStatus } from "@krikbuzz/shared";
 
 export interface StoredMatch {
@@ -13,6 +13,12 @@ export interface StoredMatch {
   currentCycleId: string;
   lastSeq: number;
   isSimPaused: boolean;
+  scheduledAt: Date | null;
+  externalId: string | null;
+  externalStatus: string | null;
+  externalScore: Prisma.JsonValue | null;
+  source: string | null;
+  lastSyncedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -97,6 +103,13 @@ export function toMatchDTO(match: StoredMatch): MatchDTO {
     currentCycleId: match.currentCycleId,
     lastSeq: match.lastSeq,
     isSimPaused: match.isSimPaused,
+    scheduledAt: match.scheduledAt?.toISOString() ?? null,
+    externalId: match.externalId,
+    externalStatus: match.externalStatus,
+    externalScore:
+      (match.externalScore as Array<Record<string, unknown>> | null) ?? null,
+    source: match.source,
+    lastSyncedAt: match.lastSyncedAt?.toISOString() ?? null,
     createdAt: match.createdAt.toISOString(),
     updatedAt: match.updatedAt.toISOString(),
   };
@@ -115,6 +128,12 @@ function toStoredMatch(match: Match): StoredMatch {
     currentCycleId: match.currentCycleId,
     lastSeq: match.lastSeq,
     isSimPaused: match.isSimPaused,
+    scheduledAt: match.scheduledAt,
+    externalId: match.externalId,
+    externalStatus: match.externalStatus,
+    externalScore: match.externalScore,
+    source: match.source,
+    lastSyncedAt: match.lastSyncedAt,
     createdAt: match.createdAt,
     updatedAt: match.updatedAt,
   };

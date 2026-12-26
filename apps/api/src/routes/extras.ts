@@ -5,6 +5,7 @@ import type { CatchUpService } from "../services/catchUp.js";
 import type { InningsSummaryRepository } from "../services/inningsSummary.js";
 import type { MatchSimulator } from "../services/simulator.js";
 import type { WsHubStats } from "../services/wsHub.js";
+import { computeMatchStats } from "../services/matchStats.js";
 
 export interface ExtrasRouterOptions {
   matchRepo: MatchRepository;
@@ -25,6 +26,23 @@ export function createExtrasRouter({
 }: ExtrasRouterOptions): Router {
   const router = Router();
   const requireAuth = createRequireAuth(jwtSecret);
+
+  router.get("/:id/stats", async (req, res, next) => {
+    try {
+      const matchId = String(req.params.id);
+      const match = await matchRepo.findMatchById(matchId);
+      if (!match) {
+        res.status(404).json({ error: `Match "${matchId}" not found` });
+        return;
+      }
+      const balls = await matchRepo.getBallsForCycle(matchId, match.currentCycleId);
+      res.status(200).json({
+        stats: computeMatchStats(match, balls),
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
 
   if (catchUpService) {
     router.get("/:id/catchup", async (req, res, next) => {

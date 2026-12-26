@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type KeyboardEvent } from "react";
-import { Bell, BellOff, LogOut, MessageCircle, Radio, Sparkles, Target, Trophy, User, X } from "lucide-react";
+import { BarChart3, Bell, BellOff, LogOut, MessageCircle, Radio, Sparkles, Target, Trophy, User, Users, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { useLiveMatch } from "@/hooks/useLiveMatch";
 import type { PublicUser } from "@/lib/types";
@@ -11,10 +11,14 @@ import { PredictionsPanel } from "./PredictionsPanel";
 import { LeaderboardPanel } from "./LeaderboardPanel";
 import { ChatPanel } from "./ChatPanel";
 import { AskPanel } from "./AskPanel";
-import { AuthModal } from "./AuthModal";
+import { AuthGate } from "./AuthGate";
 import { AdminPanel } from "./AdminPanel";
+import { MatchWinPrediction } from "./MatchWinPrediction";
+import { PlayingXI } from "./PlayingXI";
+import { MatchScorecard } from "./MatchScorecard";
+import type { MatchStatsDTO } from "@/lib/types";
 
-type MobileTab = "feed" | "predict" | "chat" | "ask" | "board";
+type MobileTab = "feed" | "predict" | "chat" | "ask" | "board" | "win" | "xi" | "score";
 
 const MOBILE_TABS: Array<{ id: MobileTab; label: string; icon: typeof Radio }> = [
   { id: "feed", label: "Feed", icon: Radio },
@@ -22,9 +26,10 @@ const MOBILE_TABS: Array<{ id: MobileTab; label: string; icon: typeof Radio }> =
   { id: "chat", label: "Chat", icon: MessageCircle },
   { id: "ask", label: "Ask", icon: Sparkles },
   { id: "board", label: "Board", icon: Trophy },
+  { id: "win", label: "Win", icon: Sparkles },
+  { id: "xi", label: "XI", icon: Users },
+  { id: "score", label: "Score", icon: BarChart3 },
 ];
-
-const TOKEN_KEY = "krikbuzz_auth_token";
 
 interface AuthenticatedMatchCentreProps {
   matchId: string;
@@ -60,6 +65,24 @@ function AuthenticatedMatchCentre({
 
   const [activeTab, setActiveTab] = useState<MobileTab>("feed");
   const [catchUpSummary, setCatchUpSummary] = useState<string | null>(null);
+  const [stats, setStats] = useState<MatchStatsDTO | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    setStatsLoading(true);
+    void api
+      .getMatchStats(matchId)
+      .then((res) => {
+        if (active) setStats(res.stats);
+      })
+      .finally(() => {
+        if (active) setStatsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [matchId, lastSeq]);
 
   // Register lightweight PWA service worker for offline shell support.
   useEffect(() => {
@@ -232,7 +255,7 @@ function AuthenticatedMatchCentre({
           <div
             role="tablist"
             aria-label="Match centre panels"
-            className="grid grid-cols-5 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
+            className="grid grid-cols-8 gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
           >
             {MOBILE_TABS.map((tab, idx) => {
               const Icon = tab.icon;
@@ -321,6 +344,30 @@ function AuthenticatedMatchCentre({
               currentUserId={user?.id}
             />
           </div>
+          <div
+            id="panel-win"
+            role="tabpanel"
+            aria-labelledby="tab-win"
+            hidden={activeTab !== "win"}
+          >
+            <MatchWinPrediction stats={stats} loading={statsLoading} />
+          </div>
+          <div
+            id="panel-xi"
+            role="tabpanel"
+            aria-labelledby="tab-xi"
+            hidden={activeTab !== "xi"}
+          >
+            <PlayingXI stats={stats} loading={statsLoading} />
+          </div>
+          <div
+            id="panel-score"
+            role="tabpanel"
+            aria-labelledby="tab-score"
+            hidden={activeTab !== "score"}
+          >
+            <MatchScorecard stats={stats} loading={statsLoading} />
+          </div>
         </div>
 
         {/* Desktop command-centre layout */}
@@ -352,6 +399,12 @@ function AuthenticatedMatchCentre({
             />
           </div>
         </div>
+
+        <div className="hidden gap-4 lg:grid lg:grid-cols-3">
+          <MatchWinPrediction stats={stats} loading={statsLoading} />
+          <PlayingXI stats={stats} loading={statsLoading} />
+          <MatchScorecard stats={stats} loading={statsLoading} />
+        </div>
       </main>
 
     </div>
@@ -359,89 +412,16 @@ function AuthenticatedMatchCentre({
 }
 
 export function MatchCentre({ matchId = "demo" }: { matchId?: string }) {
-  const [authState, setAuthState] = useState<
-    { status: "checking" } | { status: "unauthenticated" } | {
-        status: "authenticated";
-        token: string;
-        user: PublicUser;
-      }
-  >({ status: "checking" });
-
-  useEffect(() => {
-    let active = true;
-    try {
-      const saved = window.localStorage.getItem(TOKEN_KEY);
-      if (!saved) {
-        setAuthState({ status: "unauthenticated" });
-        return;
-      }
-      void api
-        .me(saved)
-        .then((res) => {
-          if (active) {
-            setAuthState({ status: "authenticated", token: saved, user: res.user });
-          }
-        })
-        .catch(() => {
-          if (!active) return;
-          window.localStorage.removeItem(TOKEN_KEY);
-          setAuthState({ status: "unauthenticated" });
-        });
-    } catch {
-      setAuthState({ status: "unauthenticated" });
-    }
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const handleAuthenticated = (nextToken: string, nextUser: PublicUser) => {
-    try {
-      window.localStorage.setItem(TOKEN_KEY, nextToken);
-    } catch {
-      // The authenticated session remains active for this page load.
-    }
-    setAuthState({
-      status: "authenticated",
-      token: nextToken,
-      user: nextUser,
-    });
-  };
-
-  const handleLogout = () => {
-    try {
-      window.localStorage.removeItem(TOKEN_KEY);
-    } catch {
-      // The in-memory session is still cleared below.
-    }
-    setAuthState({ status: "unauthenticated" });
-  };
-
-  if (authState.status === "checking") {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-pitch-950 text-sm font-semibold text-emerald-100">
-        Checking your session...
-      </div>
-    );
-  }
-
-  if (authState.status === "unauthenticated") {
-    return (
-      <AuthModal
-        open
-        standalone
-        onClose={() => undefined}
-        onAuthenticated={handleAuthenticated}
-      />
-    );
-  }
-
   return (
-    <AuthenticatedMatchCentre
-      matchId={matchId}
-      token={authState.token}
-      user={authState.user}
-      onLogout={handleLogout}
-    />
+    <AuthGate>
+      {({ token, user, onLogout }) => (
+        <AuthenticatedMatchCentre
+          matchId={matchId}
+          token={token}
+          user={user}
+          onLogout={onLogout}
+        />
+      )}
+    </AuthGate>
   );
 }

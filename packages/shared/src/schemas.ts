@@ -199,6 +199,12 @@ export interface MatchDTO {
   currentCycleId: string;
   lastSeq: number;
   isSimPaused: boolean;
+  scheduledAt?: string | null;
+  externalId?: string | null;
+  externalStatus?: string | null;
+  externalScore?: Array<Record<string, unknown>> | null;
+  source?: string | null;
+  lastSyncedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   score?: MatchScoreDTO;

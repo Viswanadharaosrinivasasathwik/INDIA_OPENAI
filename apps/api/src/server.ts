@@ -21,6 +21,7 @@ import { CommentaryService } from "./services/commentary.js";
 import { AskMatchService } from "./services/askMatch.js";
 import { InningsSummaryService } from "./services/inningsSummary.js";
 import { CatchUpService } from "./services/catchUp.js";
+import { CricketMatchSyncService } from "./services/cricketMatchSync.js";
 
 const env = loadEnv();
 const userRepo = new PrismaUserRepository(prisma);
@@ -39,6 +40,12 @@ const chatRateLimiter = new SlidingWindowRateLimiter(5, 10_000);
 const askMatchService = new AskMatchService(matchRepo, aiProvider, predictionService);
 const catchUpService = new CatchUpService(matchRepo, aiProvider);
 const inningsSummaryService = new InningsSummaryService(aiProvider, summaryRepo);
+const cricketMatchSync = new CricketMatchSyncService(prisma, {
+  apiKey: env.CRICKET_API_KEY,
+  apiUrl: env.CRICKET_API_URL,
+  intervalMs: env.CRICKET_SYNC_INTERVAL_MS,
+});
+cricketMatchSync.start();
 
 const bus: RealtimeBus = env.REDIS_URL
   ? new RedisRealtimeBus(env.REDIS_URL)
@@ -187,6 +194,7 @@ server.listen(env.PORT, () => {
 async function shutdown(signal: string): Promise<void> {
   console.log(`Received ${signal}, shutting down gracefully...`);
   simulator.stopAll();
+  cricketMatchSync.stop();
   if (leaderElection) {
     await leaderElection.stop();
   }

@@ -3,6 +3,7 @@ import type {
   ChatMessageDTO,
   LeaderboardEntryDTO,
   MatchDTO,
+  MatchStatsDTO,
   PredictionBucket,
   PredictionDTO,
   PublicUser,
@@ -90,6 +91,11 @@ export const api = {
   },
   getMatch(matchId: string) {
     return requestJson<{ match: MatchDTO }>(`/api/matches/${encodeURIComponent(matchId)}`);
+  },
+  getMatchStats(matchId: string) {
+    return requestJson<{ stats: MatchStatsDTO }>(
+      `/api/matches/${encodeURIComponent(matchId)}/stats`
+    );
   },
   getBallsSince(matchId: string, since: number) {
     return requestJson<{ balls: BallDTO[] }>(

@@ -86,6 +86,12 @@ export interface MatchDTO {
   currentCycleId: string;
   lastSeq: number;
   isSimPaused: boolean;
+  scheduledAt?: string | null;
+  externalId?: string | null;
+  externalStatus?: string | null;
+  externalScore?: Array<Record<string, unknown>> | null;
+  source?: string | null;
+  lastSyncedAt?: string | null;
   score?: MatchScoreDTO;
 }
 
@@ -120,6 +126,62 @@ export interface ChatMessageDTO {
   userName: string;
   text: string;
   createdAt: string;
+}
+
+export interface BatterStat {
+  name: string;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  dismissed: boolean;
+  dismissal: string | null;
+}
+
+export interface BowlerStat {
+  name: string;
+  overs: string;
+  legalBalls: number;
+  runs: number;
+  wickets: number;
+  economy: number;
+}
+
+export interface InningsStat {
+  innings: number;
+  battingTeam: string;
+  bowlingTeam: string;
+  runs: number;
+  wickets: number;
+  legalBalls: number;
+  overs: string;
+  runRate: number;
+  extras: number;
+  target: number | null;
+  batting: BatterStat[];
+  bowling: BowlerStat[];
+}
+
+export interface TeamMatchStat {
+  team: string;
+  playingXI: string[];
+  bowlers: string[];
+  innings: InningsStat[];
+}
+
+export interface MatchStatsDTO {
+  matchId: string;
+  cycleId: string;
+  teams: [TeamMatchStat, TeamMatchStat];
+  innings: InningsStat[];
+  winPrediction: {
+    predictedTeam: string;
+    teamAProbability: number;
+    teamBProbability: number;
+    confidence: number;
+    summary: string;
+  };
+  result: string;
 }
 
 export type ConnectionState = "connecting" | "live" | "reconnecting" | "offline";

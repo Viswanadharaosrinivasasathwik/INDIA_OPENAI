@@ -29,6 +29,26 @@ async function main(): Promise<void> {
     },
   });
   console.log(`Seeded match: ${demoMatch.id} (${demoMatch.title})`);
+
+  const scheduledMatch = await prisma.match.upsert({
+    where: { id: "scheduled-demo" },
+    update: {},
+    create: {
+      id: "scheduled-demo",
+      title: "England vs South Africa — Scheduled",
+      teamA: "ENG",
+      teamB: "RSA",
+      venue: "The Oval, London",
+      status: "upcoming",
+      oversLimit: 20,
+      currentInnings: 1,
+      currentCycleId: crypto.randomUUID(),
+      lastSeq: 0,
+      isSimPaused: true,
+      scheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    },
+  });
+  console.log(`Seeded scheduled match: ${scheduledMatch.id}`);
 }
 
 main()

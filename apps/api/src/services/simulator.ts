@@ -13,52 +13,9 @@ import type {
   MatchRepository,
   StoredMatch,
 } from "../repositories/matchRepo.js";
-
-const TEAM_PLAYERS: Record<string, { batters: string[]; bowlers: string[] }> = {
-  IND: {
-    batters: [
-      "R. Sharma",
-      "Y. Jaiswal",
-      "V. Kohli",
-      "S. Yadav",
-      "R. Pant",
-      "H. Pandya",
-      "R. Jadeja",
-      "A. Patel",
-      "K. Yadav",
-      "J. Bumrah",
-      "M. Siraj",
-    ],
-    bowlers: ["J. Bumrah", "M. Siraj", "H. Pandya", "A. Patel", "K. Yadav"],
-  },
-  AUS: {
-    batters: [
-      "T. Head",
-      "M. Marsh",
-      "S. Smith",
-      "G. Maxwell",
-      "M. Stoinis",
-      "J. Inglis",
-      "T. David",
-      "P. Cummins",
-      "M. Starc",
-      "A. Zampa",
-      "J. Hazlewood",
-    ],
-    bowlers: ["M. Starc", "J. Hazlewood", "P. Cummins", "A. Zampa", "G. Maxwell"],
-  },
-};
+import { getTeamRoster } from "./teamRosters.js";
 
 const WICKET_TYPES = ["bowled", "caught", "lbw", "run out", "stumped"];
-
-function getRoster(team: string): { batters: string[]; bowlers: string[] } {
-  return (
-    TEAM_PLAYERS[team] ?? {
-      batters: Array.from({ length: 11 }, (_, i) => `${team} Batter ${i + 1}`),
-      bowlers: Array.from({ length: 5 }, (_, i) => `${team} Bowler ${i + 1}`),
-    }
-  );
-}
 
 interface DeliveryOutcome {
   runsOffBat: number;
@@ -265,8 +222,8 @@ export class MatchSimulator {
       });
 
       const slot = getNextDeliverySlot(beforeScore.legalBalls);
-      const battingRoster = getRoster(battingTeam);
-      const bowlingRoster = getRoster(bowlingTeam);
+      const battingRoster = getTeamRoster(battingTeam);
+      const bowlingRoster = getTeamRoster(bowlingTeam);
       const strikerIdx = Math.min(beforeScore.wickets, battingRoster.batters.length - 1);
       const bowlerIdx = (slot.over - 1) % bowlingRoster.bowlers.length;
 
