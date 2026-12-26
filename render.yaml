@@ -43,7 +43,7 @@ services:
       - key: CRICKET_SCORECARD_URL
         value: https://api.cricapi.com/v1/match_scorecard
       - key: CRICKET_SYNC_INTERVAL_MS
-        value: "30000"
+        value: "300000"
 
   - type: redis
     name: krikbuzz-redis-india-openai
