@@ -1,0 +1,25 @@
+{
+  "name": "krikbuzz-live",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "npm run build --workspace=@krikbuzz/shared && npm run build --workspace=@krikbuzz/api",
+    "dev:api": "npm run dev --workspace=@krikbuzz/api",
+    "dev:web": "npm run dev --workspace=@krikbuzz/web",
+    "test": "npm run test --workspace=@krikbuzz/api",
+    "typecheck": "npm run typecheck --workspace=@krikbuzz/shared && npm run typecheck --workspace=@krikbuzz/api",
+    "db:generate": "npm run db:generate --workspace=@krikbuzz/api",
+    "db:push": "npm run db:push --workspace=@krikbuzz/api",
+    "db:migrate": "npm run db:migrate --workspace=@krikbuzz/api",
+    "db:seed": "npm run db:seed --workspace=@krikbuzz/api",
+    "db:validate": "npm run db:validate --workspace=@krikbuzz/api",
+    "load-test": "tsx scripts/load-test.ts"
+  }
+}
