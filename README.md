@@ -352,6 +352,21 @@ docker compose --profile multi up -d --build
 
 ## Deployment
 
+### Production URLs
+
+- Frontend (Vercel): `https://krikbuzz-live-web-omega.vercel.app`
+- Backend API (Render): `https://krikbuzz-live-api-india-openai.onrender.com`
+- WebSocket: `wss://krikbuzz-live-api-india-openai.onrender.com/ws`
+
+The Vercel project is connected to the `main` branch of the GitHub repository. Pushes to `main` automatically create production deployments. The frontend build uses:
+
+```env
+NEXT_PUBLIC_API_URL=https://krikbuzz-live-api-india-openai.onrender.com
+NEXT_PUBLIC_WS_URL=wss://krikbuzz-live-api-india-openai.onrender.com/ws
+```
+
+The Render Blueprint creates the backend web service, PostgreSQL database, and Redis instance. The backend container initializes Prisma schema and seeds the demo/scheduled matches before starting.
+
 The repository includes:
 
 - `apps/api/Dockerfile`
@@ -362,7 +377,7 @@ Production requirements:
 
 1. Set production `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN`, and admin credentials.
 2. Set provider keys and URLs if real-match synchronization is needed.
-3. Run `npm run db:push` and `npm run db:seed`.
+3. The backend container automatically runs `npm run db:push` and `npm run db:seed`.
 4. Deploy the frontend with production API and WebSocket URLs.
 5. Configure HTTPS/WSS and production CORS.
 
