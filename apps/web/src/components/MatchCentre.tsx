@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type KeyboardEvent } from "react";
-import { BarChart3, Bell, BellOff, LogOut, MessageCircle, Radio, Sparkles, Target, Trophy, User, Users, X } from "lucide-react";
+import { ArrowLeft, BarChart3, Bell, BellOff, LogOut, MessageCircle, Radio, Sparkles, Target, Trophy, User, Users, X } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useLiveMatch } from "@/hooks/useLiveMatch";
 import type { PublicUser } from "@/lib/types";
@@ -44,6 +45,7 @@ function AuthenticatedMatchCentre({
   user,
   onLogout,
 }: AuthenticatedMatchCentreProps) {
+  const router = useRouter();
   const {
     match,
     score,
@@ -132,15 +134,24 @@ function AuthenticatedMatchCentre({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.10),_transparent_35%),radial-gradient(circle_at_top_right,_rgba(99,102,241,0.08),_transparent_30%),#f8fafc]">
+      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-pitch-900 text-xs font-extrabold text-emerald-300 shadow-sm">
-              KL
-            </span>
-            <div>
-              <h1 className="text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">
+          <div className="flex min-w-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => router.push("/")}
+              className="group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:text-emerald-700 hover:shadow-md"
+              aria-label="Back to match list"
+            >
+              <ArrowLeft className="h-4 w-4 transition group-hover:-translate-x-0.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Matches</span>
+            </button>
+            <div className="hidden items-center gap-2 sm:flex">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-pitch-900 to-emerald-700 text-xs font-extrabold text-emerald-300 shadow-md">
+                KL
+              </span>
+              <h1 className="text-base font-extrabold tracking-tight text-slate-900">
                 Krikbuzz <span className="text-emerald-700">Live</span>
               </h1>
             </div>
@@ -195,7 +206,7 @@ function AuthenticatedMatchCentre({
         {lastAnnouncement}
       </div>
 
-      <main id="main-content" className="mx-auto max-w-7xl space-y-4 px-4 py-4 sm:py-6">
+      <main id="main-content" className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:py-8">
         <Scoreboard
           match={match}
           score={score}
@@ -255,7 +266,7 @@ function AuthenticatedMatchCentre({
           <div
             role="tablist"
             aria-label="Match centre panels"
-            className="grid grid-cols-8 gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm"
+            className="grid grid-cols-8 gap-1 overflow-x-auto rounded-2xl border border-white/80 bg-white/90 p-1.5 shadow-lg shadow-slate-200/50 backdrop-blur"
           >
             {MOBILE_TABS.map((tab, idx) => {
               const Icon = tab.icon;
@@ -271,10 +282,10 @@ function AuthenticatedMatchCentre({
                   tabIndex={selected ? 0 : -1}
                   onClick={() => setActiveTab(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-2 text-[11px] font-semibold transition ${
+                  className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-2.5 text-[11px] font-semibold transition-all ${
                     selected
-                      ? "bg-pitch-900 text-white shadow-sm"
-                      : "text-slate-600 hover:bg-slate-50"
+                      ? "bg-gradient-to-br from-pitch-900 to-emerald-700 text-white shadow-md"
+                      : "text-slate-600 hover:-translate-y-0.5 hover:bg-slate-50"
                   }`}
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />

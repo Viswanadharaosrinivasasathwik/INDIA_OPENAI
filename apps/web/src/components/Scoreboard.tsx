@@ -65,9 +65,12 @@ export function Scoreboard({ match, score, connection, loading, lastSeq }: Score
   return (
     <section
       aria-labelledby="scoreboard-heading"
-      className="overflow-hidden rounded-2xl bg-gradient-to-br from-pitch-950 via-pitch-900 to-pitch-800 p-4 text-white shadow-lg ring-1 ring-white/10 sm:p-6"
+      className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-pitch-950 via-pitch-900 to-emerald-800 p-5 text-white shadow-2xl shadow-emerald-950/20 ring-1 ring-white/10 sm:p-7"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-emerald-400/15 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 left-1/3 h-52 w-52 rounded-full bg-indigo-400/10 blur-3xl" />
+      <div className="relative">
+        <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h2 id="scoreboard-heading" className="truncate text-sm font-medium text-emerald-100/90 sm:text-base">
             {match?.title ?? "Live Cricket Match"}
@@ -75,18 +78,18 @@ export function Scoreboard({ match, score, connection, loading, lastSeq }: Score
           <p className="truncate text-xs text-emerald-200/70">
             {match?.venue ?? "Match Centre"} · Innings {currentInnings}
           </p>
-        </div>
+          </div>
         <StatusBadge connection={connection} />
       </div>
 
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex items-baseline gap-2.5">
             <span className="text-lg font-bold tracking-wide text-emerald-300">{battingTeam}</span>
             <span className="tabular-nums text-4xl font-extrabold tracking-tight sm:text-5xl">
               {runs}/{wickets}
             </span>
-          </div>
+            </div>
           <p className="mt-1 tabular-nums text-sm text-emerald-100/85">
             Overs <span className="font-semibold text-white">{overs}</span>
             <span className="mx-2 text-white/30">|</span>
@@ -118,7 +121,7 @@ export function Scoreboard({ match, score, connection, loading, lastSeq }: Score
         </div>
       </div>
 
-      <div className="mt-4 border-t border-white/10 pt-3">
+        <div className="mt-4 border-t border-white/10 pt-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-emerald-200/80">
             This Over
@@ -142,6 +145,7 @@ export function Scoreboard({ match, score, connection, loading, lastSeq }: Score
               })}
             </ul>
           )}
+          </div>
         </div>
       </div>
     </section>

@@ -34,7 +34,7 @@ function MatchCard({ match }: { match: MatchDTO }) {
             : `/match/${encodeURIComponent(match.id)}`
         )
       }
-      className="group w-full overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md"
+      className="match-panel-enter group w-full overflow-hidden rounded-3xl border border-slate-200/80 bg-white/95 text-left shadow-lg shadow-slate-200/60 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-300 hover:shadow-xl hover:shadow-emerald-100/70"
     >
       <div className={`h-1.5 ${live ? "bg-rose-500" : scheduled ? "bg-indigo-500" : "bg-slate-400"}`} />
       <div className="p-4">
@@ -139,7 +139,7 @@ export function HomeDashboard({
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(16,185,129,0.12),_transparent_32%),radial-gradient(circle_at_top_right,_rgba(99,102,241,0.10),_transparent_28%),#f8fafc]">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
           <div className="flex items-center gap-2">
