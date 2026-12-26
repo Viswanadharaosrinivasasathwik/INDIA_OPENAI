@@ -27,7 +27,13 @@ function MatchCard({ match }: { match: MatchDTO }) {
   return (
     <button
       type="button"
-      onClick={() => router.push(`/match/${encodeURIComponent(match.id)}`)}
+      onClick={() =>
+        router.push(
+          match.status === "completed"
+            ? `/match/${encodeURIComponent(match.id)}?view=result`
+            : `/match/${encodeURIComponent(match.id)}`
+        )
+      }
       className="group w-full overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md"
     >
       <div className={`h-1.5 ${live ? "bg-rose-500" : scheduled ? "bg-indigo-500" : "bg-slate-400"}`} />

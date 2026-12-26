@@ -17,6 +17,7 @@ const envSchema = z.object({
   GROQ_API_KEY: z.string().optional(),
   CRICKET_API_KEY: z.string().optional(),
   CRICKET_API_URL: z.string().url().default("https://api.cricapi.com/v1/currentMatches"),
+  CRICKET_SCORECARD_URL: z.string().url().default("https://api.cricapi.com/v1/match_scorecard"),
   CRICKET_SYNC_INTERVAL_MS: z.coerce.number().int().positive().default(30_000),
 });
 

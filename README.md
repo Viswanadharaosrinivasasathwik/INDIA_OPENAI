@@ -67,6 +67,7 @@ docker compose --profile multi up -d --build
 | `POST` | `/api/matches/:id/predictions` | Bearer | `{innings,over,bucket}` (`"0-5"`, `"6-10"`, `"11+"`), locked on first ball |
 | `GET` | `/api/matches/:id/leaderboard` | Public | Live ranked prediction leaderboard (`10` exact / `3` neighbouring) |
 | `GET` | `/api/matches/:id/stats` | Public | Current-cycle Playing XI, batting/bowling scorecard, match result, and win projection |
+| `GET` | `/api/matches/:id` | Public | Completed provider matches include detailed scorecard innings, batting contributions, and bowling figures |
 | `GET` | `/api/matches` | Public | Match cards for live, scheduled, completed, and provider-synchronized matches |
 | `POST` | `/api/matches/:id/chat` | Bearer | `{text}`, `5 msgs / 10s` per user (`429`), moderated (`422`) |
 | `GET` | `/api/matches/:id/chat` | Public | Last 50 non-flagged chat messages |
@@ -97,6 +98,7 @@ npm run load-test -- --url ws://localhost:4000/ws --match demo --clients 50 --du
   - Match insight slides provide a live win projection, swipeable team Playing XI, and team batting/bowling scorecards with player and bowler totals.
   - The authenticated home page lists live/scheduled/completed match cards. Clicking a card opens `/match/:id`; demo matches use the full realtime match centre, while provider-synchronized matches show live external scores or scheduled start times.
 - **Real-match provider sync**: `CricketMatchSyncService` polls a CricAPI-compatible `currentMatches` endpoint, upserts live/scheduled/completed matches into PostgreSQL, and refreshes provider score/status every `CRICKET_SYNC_INTERVAL_MS`. The demo simulator remains separate and continues to run only for the demo match.
+  - Completed provider matches use `match_scorecard` to store innings batting and bowling figures. Clicking a completed match panel opens a dedicated results page with winner/margin, team scores, player contributions, and bowling figures.
 
 ## Deployment
 

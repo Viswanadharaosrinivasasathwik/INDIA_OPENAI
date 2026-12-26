@@ -69,6 +69,7 @@ model Match {
   externalId     String?     @unique
   externalStatus String?
   externalScore  Json?
+  externalScorecard Json?
   source         String?
   lastSyncedAt   DateTime?
   createdAt      DateTime    @default(now())

@@ -17,6 +17,7 @@ export interface StoredMatch {
   externalId: string | null;
   externalStatus: string | null;
   externalScore: Prisma.JsonValue | null;
+  externalScorecard: Prisma.JsonValue | null;
   source: string | null;
   lastSyncedAt: Date | null;
   createdAt: Date;
@@ -108,6 +109,8 @@ export function toMatchDTO(match: StoredMatch): MatchDTO {
     externalStatus: match.externalStatus,
     externalScore:
       (match.externalScore as Array<Record<string, unknown>> | null) ?? null,
+    externalScorecard:
+      (match.externalScorecard as Array<Record<string, unknown>> | null) ?? null,
     source: match.source,
     lastSyncedAt: match.lastSyncedAt?.toISOString() ?? null,
     createdAt: match.createdAt.toISOString(),
@@ -132,6 +135,7 @@ function toStoredMatch(match: Match): StoredMatch {
     externalId: match.externalId,
     externalStatus: match.externalStatus,
     externalScore: match.externalScore,
+    externalScorecard: match.externalScorecard,
     source: match.source,
     lastSyncedAt: match.lastSyncedAt,
     createdAt: match.createdAt,

@@ -9,8 +9,9 @@ afterEach(() => {
 describe("CricketMatchSyncService", () => {
   it("maps live provider matches into the local match model", async () => {
     const upsert = vi.fn().mockResolvedValue({});
+    const findUnique = vi.fn().mockResolvedValue({ externalScorecard: null });
     const db = {
-      match: { upsert },
+      match: { upsert, findUnique },
     } as unknown as PrismaClient;
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -19,12 +20,12 @@ describe("CricketMatchSyncService", () => {
           {
             id: "provider-match-1",
             name: "India vs Australia",
-            status: "India need 20 runs",
+            status: "India won by 10 runs",
             venue: "Wankhede",
             dateTimeGMT: "2026-12-26T10:00:00Z",
             teams: ["IND", "AUS"],
             matchStarted: true,
-            matchEnded: false,
+            matchEnded: true,
             score: [{ inning: "IND Inning 1", r: 180, w: 4, o: "18.2" }],
           },
         ],
@@ -38,7 +39,7 @@ describe("CricketMatchSyncService", () => {
     });
     await expect(service.syncNow()).resolves.toBe(1);
 
-    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     const requestedUrl = fetchMock.mock.calls[0]?.[0] as URL;
     expect(requestedUrl.searchParams.get("apikey")).toBe("test-key");
     expect(upsert).toHaveBeenCalledOnce();
@@ -47,8 +48,8 @@ describe("CricketMatchSyncService", () => {
       create: {
         id: "provider-match-1",
         title: "India vs Australia",
-        status: "live",
-        externalStatus: "India need 20 runs",
+        status: "completed",
+        externalStatus: "India won by 10 runs",
         externalScore: [{ inning: "IND Inning 1", r: 180, w: 4, o: "18.2" }],
       },
     });

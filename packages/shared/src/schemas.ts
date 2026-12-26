@@ -203,6 +203,7 @@ export interface MatchDTO {
   externalId?: string | null;
   externalStatus?: string | null;
   externalScore?: Array<Record<string, unknown>> | null;
+  externalScorecard?: Array<Record<string, unknown>> | null;
   source?: string | null;
   lastSyncedAt?: string | null;
   createdAt: string;

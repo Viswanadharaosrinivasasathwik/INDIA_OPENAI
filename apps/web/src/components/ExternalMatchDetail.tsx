@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, CalendarClock, LogOut, Radio, Trophy, User } from "lucide-react";
 import { api } from "@/lib/api";
 import type { MatchDTO, PublicUser } from "@/lib/types";
+import { CompletedMatchResults } from "./CompletedMatchResults";
 
 function formatDate(value?: string | null): string {
   if (!value) return "Date to be announced";
@@ -52,6 +53,22 @@ export function ExternalMatchDetail({
 
   const live = match?.status === "live";
   const scheduled = match?.status === "upcoming";
+
+  if (match?.status === "completed") {
+    return (
+      <div className="min-h-screen bg-slate-50">
+        <header className="border-b border-slate-200 bg-white">
+          <div className="mx-auto flex max-w-6xl items-center justify-end px-4 py-3">
+            <div className="flex items-center gap-2">
+              <span className="hidden items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 sm:inline-flex"><User className="h-3.5 w-3.5" aria-hidden="true" />{user.name}</span>
+              <button type="button" onClick={onLogout} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700"><LogOut className="h-3.5 w-3.5" aria-hidden="true" />Log out</button>
+            </div>
+          </div>
+        </header>
+        <CompletedMatchResults match={match} onBack={() => router.push("/")} />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50">

@@ -43,6 +43,7 @@ const inningsSummaryService = new InningsSummaryService(aiProvider, summaryRepo)
 const cricketMatchSync = new CricketMatchSyncService(prisma, {
   apiKey: env.CRICKET_API_KEY,
   apiUrl: env.CRICKET_API_URL,
+  scorecardUrl: env.CRICKET_SCORECARD_URL,
   intervalMs: env.CRICKET_SYNC_INTERVAL_MS,
 });
 cricketMatchSync.start();

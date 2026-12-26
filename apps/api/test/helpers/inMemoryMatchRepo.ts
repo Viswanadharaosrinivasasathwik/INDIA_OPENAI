@@ -29,6 +29,7 @@ export class InMemoryMatchRepository implements MatchRepository {
       externalId: overrides.externalId ?? null,
       externalStatus: overrides.externalStatus ?? null,
       externalScore: overrides.externalScore ?? null,
+      externalScorecard: overrides.externalScorecard ?? null,
       source: overrides.source ?? null,
       lastSyncedAt: overrides.lastSyncedAt ?? null,
       createdAt: overrides.createdAt ?? now,

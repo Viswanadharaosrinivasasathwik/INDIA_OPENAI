@@ -17,15 +17,23 @@ interface CricketApiResponse {
   data?: ExternalMatch[];
 }
 
+interface ScorecardApiResponse {
+  data?: {
+    scorecard?: Array<Record<string, unknown>>;
+  };
+}
+
 export interface CricketMatchSyncOptions {
   apiKey?: string;
   apiUrl?: string;
+  scorecardUrl?: string;
   intervalMs?: number;
 }
 
 export class CricketMatchSyncService {
   private timer: NodeJS.Timeout | null = null;
   private readonly apiUrl: string;
+  private readonly scorecardUrl: string;
   private readonly intervalMs: number;
 
   constructor(
@@ -34,6 +42,8 @@ export class CricketMatchSyncService {
   ) {
     this.apiUrl =
       options.apiUrl ?? "https://api.cricapi.com/v1/currentMatches";
+    this.scorecardUrl =
+      options.scorecardUrl ?? "https://api.cricapi.com/v1/match_scorecard";
     this.intervalMs = options.intervalMs ?? 30_000;
   }
 
@@ -89,6 +99,35 @@ export class CricketMatchSyncService {
         ? new Date(external.dateTimeGMT)
         : null;
       const score = Array.isArray(external.score) ? external.score : [];
+      let scorecard: Array<Record<string, unknown>> = [];
+      if (status === "completed") {
+        const existing = await this.db.match.findUnique({
+          where: { externalId: external.id },
+          select: { externalScorecard: true },
+        });
+        if (existing?.externalScorecard !== null && existing?.externalScorecard !== undefined) {
+          scorecard = existing.externalScorecard as Array<Record<string, unknown>>;
+        } else {
+          try {
+            const scorecardUrl = new URL(this.scorecardUrl);
+            scorecardUrl.searchParams.set("apikey", this.options.apiKey);
+            scorecardUrl.searchParams.set("id", external.id);
+            const scorecardResponse = await fetch(scorecardUrl, {
+              headers: { Accept: "application/json" },
+              signal: AbortSignal.timeout(10_000),
+            });
+            if (scorecardResponse.ok) {
+              const scorecardPayload =
+                (await scorecardResponse.json()) as ScorecardApiResponse;
+              scorecard = Array.isArray(scorecardPayload.data?.scorecard)
+                ? scorecardPayload.data.scorecard
+                : [];
+            }
+          } catch (err) {
+            console.error(`Failed to load scorecard for match "${external.id}":`, err);
+          }
+        }
+      }
 
       await this.db.match.upsert({
         where: { externalId: external.id },
@@ -109,6 +148,7 @@ export class CricketMatchSyncService {
             scheduledAt && Number.isFinite(scheduledAt.getTime()) ? scheduledAt : null,
           externalStatus: external.status ?? null,
           externalScore: score as Prisma.InputJsonValue,
+          externalScorecard: scorecard as Prisma.InputJsonValue,
           source: "cricapi",
           lastSyncedAt: new Date(),
         },
@@ -122,6 +162,7 @@ export class CricketMatchSyncService {
             scheduledAt && Number.isFinite(scheduledAt.getTime()) ? scheduledAt : null,
           externalStatus: external.status ?? null,
           externalScore: score as Prisma.InputJsonValue,
+          externalScorecard: scorecard as Prisma.InputJsonValue,
           source: "cricapi",
           lastSyncedAt: new Date(),
         },
