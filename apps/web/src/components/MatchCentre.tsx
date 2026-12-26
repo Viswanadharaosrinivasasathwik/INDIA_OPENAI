@@ -26,7 +26,19 @@ const MOBILE_TABS: Array<{ id: MobileTab; label: string; icon: typeof Radio }> =
 
 const TOKEN_KEY = "krikbuzz_auth_token";
 
-export function MatchCentre({ matchId = "demo" }: { matchId?: string }) {
+interface AuthenticatedMatchCentreProps {
+  matchId: string;
+  token: string;
+  user: PublicUser;
+  onLogout: () => void;
+}
+
+function AuthenticatedMatchCentre({
+  matchId,
+  token,
+  user,
+  onLogout,
+}: AuthenticatedMatchCentreProps) {
   const {
     match,
     score,
@@ -46,9 +58,6 @@ export function MatchCentre({ matchId = "demo" }: { matchId?: string }) {
     retry,
   } = useLiveMatch(matchId);
 
-  const [token, setToken] = useState<string | null>(null);
-  const [user, setUser] = useState<PublicUser | null>(null);
-  const [authOpen, setAuthOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<MobileTab>("feed");
   const [catchUpSummary, setCatchUpSummary] = useState<string | null>(null);
 
@@ -82,44 +91,6 @@ export function MatchCentre({ matchId = "demo" }: { matchId?: string }) {
         : await Notification.requestPermission();
     if (permission === "granted") {
       setWicketAlertsEnabled(true);
-    }
-  };
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(TOKEN_KEY);
-      if (!saved) return;
-      setToken(saved);
-      void api
-        .me(saved)
-        .then((res) => setUser(res.user))
-        .catch(() => {
-          window.localStorage.removeItem(TOKEN_KEY);
-          setToken(null);
-          setUser(null);
-        });
-    } catch {
-      // Ignore storage access errors
-    }
-  }, []);
-
-  const handleAuthenticated = (nextToken: string, nextUser: PublicUser) => {
-    setToken(nextToken);
-    setUser(nextUser);
-    try {
-      window.localStorage.setItem(TOKEN_KEY, nextToken);
-    } catch {
-      // Ignore storage errors
-    }
-  };
-
-  const handleLogout = () => {
-    setToken(null);
-    setUser(null);
-    try {
-      window.localStorage.removeItem(TOKEN_KEY);
-    } catch {
-      // Ignore storage errors
     }
   };
 
@@ -173,35 +144,25 @@ export function MatchCentre({ matchId = "demo" }: { matchId?: string }) {
                 {wicketAlertsEnabled ? "Alerts on" : "Alerts"}
               </span>
             </button>
-            {user ? (
-              <>
-                <span className="hidden items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-800 sm:inline-flex">
-                  <User className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
-                  {user.name}
-                  {user.role === "admin" && (
-                    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">
-                      Admin
-                    </span>
-                  )}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Log out</span>
-                </button>
-              </>
-            ) : (
+            <>
+              <span className="hidden items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-800 sm:inline-flex">
+                <User className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                {user.name}
+                {user.role === "admin" && (
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">
+                    Admin
+                  </span>
+                )}
+              </span>
               <button
                 type="button"
-                onClick={() => setAuthOpen(true)}
-                className="rounded-lg bg-pitch-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-pitch-800"
+                onClick={onLogout}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
-                Sign in
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Log out</span>
               </button>
-            )}
+            </>
           </div>
         </div>
       </header>
@@ -323,7 +284,7 @@ export function MatchCentre({ matchId = "demo" }: { matchId?: string }) {
               scoreTick={scoreTick}
               user={user}
               token={token}
-              onRequestAuth={() => setAuthOpen(true)}
+              onRequestAuth={() => undefined}
             />
           </div>
           <div
@@ -337,7 +298,7 @@ export function MatchCentre({ matchId = "demo" }: { matchId?: string }) {
               messages={chatMessages}
               user={user}
               token={token}
-              onRequestAuth={() => setAuthOpen(true)}
+              onRequestAuth={() => undefined}
             />
           </div>
           <div
@@ -375,7 +336,7 @@ export function MatchCentre({ matchId = "demo" }: { matchId?: string }) {
               scoreTick={scoreTick}
               user={user}
               token={token}
-              onRequestAuth={() => setAuthOpen(true)}
+              onRequestAuth={() => undefined}
             />
             <LeaderboardPanel
               matchId={matchId}
@@ -387,17 +348,100 @@ export function MatchCentre({ matchId = "demo" }: { matchId?: string }) {
               messages={chatMessages}
               user={user}
               token={token}
-              onRequestAuth={() => setAuthOpen(true)}
+              onRequestAuth={() => undefined}
             />
           </div>
         </div>
       </main>
 
+    </div>
+  );
+}
+
+export function MatchCentre({ matchId = "demo" }: { matchId?: string }) {
+  const [authState, setAuthState] = useState<
+    { status: "checking" } | { status: "unauthenticated" } | {
+        status: "authenticated";
+        token: string;
+        user: PublicUser;
+      }
+  >({ status: "checking" });
+
+  useEffect(() => {
+    let active = true;
+    try {
+      const saved = window.localStorage.getItem(TOKEN_KEY);
+      if (!saved) {
+        setAuthState({ status: "unauthenticated" });
+        return;
+      }
+      void api
+        .me(saved)
+        .then((res) => {
+          if (active) {
+            setAuthState({ status: "authenticated", token: saved, user: res.user });
+          }
+        })
+        .catch(() => {
+          if (!active) return;
+          window.localStorage.removeItem(TOKEN_KEY);
+          setAuthState({ status: "unauthenticated" });
+        });
+    } catch {
+      setAuthState({ status: "unauthenticated" });
+    }
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAuthenticated = (nextToken: string, nextUser: PublicUser) => {
+    try {
+      window.localStorage.setItem(TOKEN_KEY, nextToken);
+    } catch {
+      // The authenticated session remains active for this page load.
+    }
+    setAuthState({
+      status: "authenticated",
+      token: nextToken,
+      user: nextUser,
+    });
+  };
+
+  const handleLogout = () => {
+    try {
+      window.localStorage.removeItem(TOKEN_KEY);
+    } catch {
+      // The in-memory session is still cleared below.
+    }
+    setAuthState({ status: "unauthenticated" });
+  };
+
+  if (authState.status === "checking") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-pitch-950 text-sm font-semibold text-emerald-100">
+        Checking your session...
+      </div>
+    );
+  }
+
+  if (authState.status === "unauthenticated") {
+    return (
       <AuthModal
-        open={authOpen}
-        onClose={() => setAuthOpen(false)}
+        open
+        standalone
+        onClose={() => undefined}
         onAuthenticated={handleAuthenticated}
       />
-    </div>
+    );
+  }
+
+  return (
+    <AuthenticatedMatchCentre
+      matchId={matchId}
+      token={authState.token}
+      user={authState.user}
+      onLogout={handleLogout}
+    />
   );
 }
