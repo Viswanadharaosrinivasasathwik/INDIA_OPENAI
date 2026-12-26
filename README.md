@@ -1,149 +1,400 @@
-# Krikbuzz Live
+# INDIA_OPENAI — Krikbuzz Live
 
-Real-time, mobile-first cricket match centre where fans follow a looping live match ball by ball, predict overs, chat in real time, and ask a grounded AI about the match.
+Krikbuzz Live is a full-stack, real-time cricket match platform. It combines a simulated live demo match, real cricket-provider synchronization, authenticated fan features, grounded AI, and a responsive Next.js interface.
 
-## Tech Stack
+## Project capabilities
 
-- **Monorepo**: TypeScript, npm workspaces (`packages/shared`, `apps/api`, `apps/web`)
-- **Frontend**: Next.js 15 (App Router), React 19, Tailwind CSS, PWA service worker
-- **Backend**: Express 5, `ws` WebSockets, Prisma ORM
-- **Data & Realtime**: PostgreSQL 16, Redis 7 pub/sub + distributed leader election
-- **AI**: Gemini (`gemini-2.0-flash`) or Groq (`llama-3.1-8b-instant`) with deterministic fallbacks
-- **Testing**: Vitest + Supertest + 50-client WebSocket load test script
+- Authentication-first experience with signup, login, persistent JWT sessions, logout, and server-enforced fan/admin roles.
+- Authenticated match dashboard with separate live, scheduled, and completed match panels.
+- Full real-time demo match centre with sequenced balls, replay, WebSocket fan-out, scorecard, and reconnect recovery.
+- Live match winner projection, swipeable Playing XI for both teams, and detailed batting/bowling scorecards.
+- Match winner prediction with a dedicated slide.
+- Over predictions with locking, duplicate prevention, automatic scoring, and leaderboard ranking.
+- Realtime fan chat with per-user rate limiting and AI/word-list moderation.
+- Grounded AI match answers and commentary that use predefined database queries rather than model-generated SQL.
+- Provider-synchronized real matches through a CricAPI-compatible `currentMatches` API.
+- Dedicated completed-match results pages with winner margin, team scores, batting contributions, and bowling figures.
+- PWA shell, offline snapshot, wicket notifications, catch-up summary, and admin controls.
 
-## Quick Start
+## Repository structure
 
-1. **Install dependencies**
-   ```bash
-   npm install
-   ```
-2. **Configure environment**
-   ```bash
-   cp .env.example apps/api/.env
-   cp .env.example apps/web/.env.local
-   ```
-   Fill in `apps/api/.env` values for `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optionally `GEMINI_API_KEY` or `GROQ_API_KEY` (`AI_PROVIDER=gemini` or `groq`). To show real, live cricket matches, set `CRICKET_API_KEY` to a CricAPI-compatible provider key and optionally change `CRICKET_API_URL` / `CRICKET_SYNC_INTERVAL_MS`. Keep `apps/web/.env.local` pointed at the API URL and WebSocket URL. AI features gracefully fall back to deterministic templates and word-list moderation when keys are absent.
-3. **Start PostgreSQL and Redis**
-   ```bash
-   docker compose up -d
-   ```
-4. **Push schema and seed admin + `"demo"` match**
-   ```bash
-   npm run db:generate
-   npm run db:push
-   npm run db:seed
-   ```
-5. **Run API and Web**
-   ```bash
-   npm run dev:api   # http://localhost:4000 & ws://localhost:4000/ws
-   npm run dev:web   # http://localhost:3000
-   ```
+```text
+INDIA_OPENAI/
+├── apps/
+│   ├── api/                     Express 5 + Prisma API
+│   │   ├── prisma/              PostgreSQL schema and seed
+│   │   ├── src/routes/          HTTP route contracts
+│   │   ├── src/repositories/    Prisma and in-memory repository interfaces
+│   │   ├── src/services/       Simulator, WebSocket, AI, sync, scoring
+│   │   └── test/                Vitest and Supertest tests
+│   └── web/                     Next.js 15 App Router frontend
+│       ├── src/app/             Home and dynamic match routes
+│       ├── src/components/     Dashboard, match centre, results, auth
+│       ├── src/hooks/          Live WebSocket state
+│       └── src/lib/            API client and frontend types
+├── packages/shared/             Zod schemas, DTOs, cricket scoring
+├── scripts/load-test.ts         50-client WebSocket load test
+├── docker-compose.yml           PostgreSQL + Redis + optional API instances
+├── render.yaml                  Render deployment blueprint
+└── .env.example                 Environment template
+```
 
-## Multi-Instance Mode (Redis Pub/Sub + Leader Election)
+## Technology stack
 
-To run **2 API instances** backed by shared PostgreSQL and Redis pub/sub where **only one instance runs the simulator** at a time:
+| Area | Technology |
+| --- | --- |
+| Frontend | Next.js 15, React 19, TypeScript, Tailwind CSS |
+| Backend | Express 5, Node.js 20+, TypeScript |
+| Database | PostgreSQL 16, Prisma ORM |
+| Realtime | `ws` WebSockets, Redis pub/sub |
+| Authentication | bcrypt password hashing, JWT |
+| AI | Gemini or Groq with deterministic fallback |
+| Validation | Zod |
+| Tests | Vitest, Supertest, WebSocket integration tests |
+| Deployment | Docker, Docker Compose, Render/Vercel-ready |
+
+## Local setup
+
+Requirements:
+
+- Node.js 20 or newer
+- npm
+- PostgreSQL 16 or Docker
+- Redis 7 only for multi-instance mode
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Create environment files:
+
+```bash
+cp .env.example apps/api/.env
+cp .env.example apps/web/.env.local
+```
+
+For local development, set:
+
+```env
+# apps/api/.env
+NODE_ENV=development
+PORT=4000
+CORS_ORIGIN=http://localhost:3000
+DATABASE_URL=postgresql://krikbuzz:krikbuzz@localhost:5432/krikbuzz?schema=public
+JWT_SECRET=replace-with-a-long-random-secret
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=replace-with-a-strong-password
+
+# Optional real-match provider
+CRICKET_API_KEY=
+CRICKET_API_URL=https://api.cricapi.com/v1/currentMatches
+CRICKET_SCORECARD_URL=https://api.cricapi.com/v1/match_scorecard
+CRICKET_SYNC_INTERVAL_MS=30000
+
+# apps/web/.env.local
+NEXT_PUBLIC_API_URL=http://localhost:4000
+NEXT_PUBLIC_WS_URL=ws://localhost:4000/ws
+```
+
+Start PostgreSQL and Redis:
+
+```bash
+docker compose up -d
+```
+
+Initialize the database:
+
+```bash
+npm run db:generate
+npm run db:push
+npm run db:seed
+```
+
+Run the application:
+
+```bash
+npm run dev:api
+npm run dev:web
+```
+
+URLs:
+
+- Frontend: `http://localhost:3000`
+- API: `http://localhost:4000`
+- WebSocket: `ws://localhost:4000/ws`
+
+## Authentication flow
+
+1. The application always opens on the signup/login gate.
+2. Signup creates a fan account; signup cannot assign admin privileges.
+3. Login returns a JWT.
+4. The frontend stores the token and validates it through `/api/auth/me`.
+5. The match dashboard and live services initialize only after authentication.
+6. Logout removes the persisted token and returns the user to the auth gate.
+
+Server-side role checks protect admin endpoints, including simulator controls and admin statistics.
+
+## Match dashboard and routes
+
+The authenticated home page lists match cards:
+
+- **Live**: current score and live status
+- **Scheduled**: date and start time
+- **Completed**: final status and result navigation
+
+Routes:
+
+- `/` — authenticated match dashboard
+- `/match/demo` — full realtime demo match centre
+- `/match/:id` — live/scheduled provider match detail
+- `/match/:id?view=result` — completed provider match results
+
+Completed match results include winner and margin, team totals, innings, batting statistics, dismissals, bowling figures, overs, runs, wickets, and economy.
+
+## Demo match and realtime feed
+
+The demo match uses the `IND` versus `AUS` simulated T20 rosters. The simulator:
+
+- Generates balls every 2.5 seconds.
+- Persists each ball inside a Prisma transaction.
+- Atomically increments `Match.lastSeq`.
+- Broadcasts only after database commit.
+- Switches innings and creates a new cycle without resetting sequence numbers.
+
+WebSocket reconnect behavior:
+
+1. The client subscribes and starts buffering before the database replay query.
+2. Persisted balls after `since` are returned in ascending sequence order.
+3. Buffered live messages are sorted and deduplicated.
+4. A `ready` message confirms the final sequence and score.
+
+This prevents gaps, duplicates, and out-of-order deliveries.
+
+## Match statistics
+
+The demo match centre provides:
+
+- Live win prediction
+- Playing XI for both teams
+- Team switching with buttons and swipe gestures
+- Team batting scorecard
+- Team bowling scorecard
+- Batter runs, balls, fours, sixes, dismissal state
+- Bowler overs, runs, wickets, and economy
+- Full current match result and chase equation
+
+The API endpoint:
+
+```text
+GET /api/matches/:id/stats
+```
+
+returns the current-cycle team rosters, innings totals, batting figures, bowling figures, winner projection, and result text.
+
+## Predictions
+
+Fans submit over predictions:
+
+```json
+{
+  "innings": 1,
+  "over": 5,
+  "bucket": "6-10"
+}
+```
+
+Rules:
+
+- Authentication is required.
+- A fan can submit only one prediction per match cycle, innings, and over.
+- Predictions lock when the first ball of the target over is bowled.
+- Exact bucket predictions earn 10 points.
+- Neighboring buckets earn 3 points.
+- Leaderboard scores update automatically.
+
+## Fan chat
+
+Chat supports realtime broadcast and:
+
+- Bearer authentication
+- 5 messages per 10-second sliding window
+- HTTP 429 when rate-limited
+- AI moderation plus normalized word-list fallback
+- HTTP 422 for rejected messages
+- Last 50 visible messages
+
+## AI guardrails
+
+The AI never writes or executes SQL.
+
+For match questions, the model selects one of a fixed set of validated query IDs. The backend:
+
+1. Executes deterministic predefined database queries.
+2. Computes every number in TypeScript.
+3. Sends only computed facts to the model for wording.
+4. Rejects unsupported questions and prompt-injection attempts.
+5. Sanitizes malformed model output and falls back to deterministic wording.
+
+Ball commentary receives only that ball's facts, preventing invented totals or historical streaks.
+
+## Real-match provider sync
+
+Set `CRICKET_API_KEY` to enable provider synchronization.
+
+The backend polls a CricAPI-compatible `currentMatches` endpoint and upserts:
+
+- Live matches
+- Scheduled matches
+- Completed matches
+- Provider status
+- Provider score
+- Scheduled date
+- Venue and team names
+
+For completed matches, the backend retrieves `match_scorecard` and stores:
+
+- Innings
+- Batting entries
+- Bowling entries
+- Runs, balls, fours, sixes, strike rate
+- Dismissal text
+- Overs, runs, wickets, and economy
+
+Provider synchronization is isolated from the demo simulator. The demo match remains a local realtime simulation.
+
+## API contract
+
+| Method | Path | Auth | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | Health check |
+| `POST` | `/api/auth/signup` | Public | Create fan account |
+| `POST` | `/api/auth/login` | Public | Log in |
+| `GET` | `/api/auth/me` | Bearer | Current authenticated user |
+| `GET` | `/api/matches` | Public | Match dashboard list |
+| `GET` | `/api/matches/:id` | Public | Match details and score |
+| `GET` | `/api/matches/:id/balls?since=<seq>` | Public | Balls strictly after sequence |
+| `GET` | `/api/matches/:id/stats` | Public | Playing XI and detailed match statistics |
+| `GET` | `/api/matches/:id/leaderboard` | Public | Prediction leaderboard |
+| `POST` | `/api/matches/:id/predictions` | Bearer | Submit over prediction |
+| `GET` | `/api/matches/:id/predictions/me` | Bearer | Current user's predictions |
+| `POST` | `/api/matches/:id/chat` | Bearer | Send moderated chat |
+| `GET` | `/api/matches/:id/chat` | Public | Recent chat |
+| `POST` | `/api/matches/:id/ask` | Public | Grounded match question |
+| `GET` | `/api/matches/:id/catchup?since=<seq>` | Public | Missed-ball summary |
+| `GET` | `/api/matches/:id/summaries` | Public | AI innings summaries |
+| `POST` | `/api/matches/:id/simulate` | Admin | Simulator controls |
+| `GET` | `/api/matches/:id/admin/stats` | Admin | Connections and latency |
+| `WS` | `/ws?matchId=<id>&since=<seq>` | Public | Live/replay WebSocket stream |
+
+## Tests and validation
+
+Run the complete test suite:
+
+```bash
+npm test
+```
+
+Run strict typechecks:
+
+```bash
+npm run typecheck
+npm run typecheck --workspace=@krikbuzz/web
+```
+
+Run frontend lint:
+
+```bash
+npm run lint --workspace=@krikbuzz/web
+```
+
+Build all workspaces:
+
+```bash
+npm run build
+npm run build --workspace=@krikbuzz/web
+```
+
+Validate Prisma:
+
+```bash
+npm run db:validate
+```
+
+Run the 50-client load test:
+
+```bash
+npm run load-test -- --url ws://localhost:4000/ws --match demo --clients 50 --duration 15
+```
+
+The load test verifies:
+
+- 50 concurrent clients
+- Zero missed balls
+- Zero duplicates
+- Zero out-of-order deliveries
+- Live delivery latency below 1 second
+
+## Multi-instance mode
+
+Docker Compose supports two API instances:
 
 ```bash
 docker compose --profile multi up -d --build
 ```
 
-- `api-1` listens on `http://localhost:4000`
-- `api-2` listens on `http://localhost:4001`
-- Both subscribe to `krikbuzz:match:<id>` via `RedisRealtimeBus` (`apps/api/src/services/redisRealtimeBus.ts`).
-- Both compete for the `krikbuzz:leader:simulator` Redis lease (`SET key id NX PX 10000`, renewed every `3s` with an atomic Lua script) in `RedisLeaderElection` (`apps/api/src/services/leaderElection.ts`). If the leader stops, the second instance acquires the lease and continues the simulator from PostgreSQL `lastSeq` without resetting `seq`.
-
-## API Contract
-
-| Method | Path | Auth | Notes |
-| --- | --- | --- | --- |
-| `GET` | `/api/health` | Public | `{"status":"ok"}` |
-| `POST` | `/api/auth/signup` | Public | `{email,password,name}` → `201 {token,user}` (always assigns role `fan`) |
-| `POST` | `/api/auth/login` | Public | `{email,password}` → `200 {token,user}` |
-| `GET` | `/api/auth/me` | Bearer | Returns authenticated user |
-| `GET` | `/api/matches` | Public | Lists matches with live computed `score` |
-| `GET` | `/api/matches/:id` | Public | Match details, live `score`, simulator status |
-| `GET` | `/api/matches/:id/balls?since=<seq>` | Public | `{"balls":[...]}` strictly after `since`, ordered `seq ASC` |
-| `WS` | `/ws?matchId=<id>&since=<seq>` | Public | Every ball is JSON with `"type":"ball"` and increasing integer `"seq"` |
-| `POST` | `/api/matches/:id/predictions` | Bearer | `{innings,over,bucket}` (`"0-5"`, `"6-10"`, `"11+"`), locked on first ball |
-| `GET` | `/api/matches/:id/leaderboard` | Public | Live ranked prediction leaderboard (`10` exact / `3` neighbouring) |
-| `GET` | `/api/matches/:id/stats` | Public | Current-cycle Playing XI, batting/bowling scorecard, match result, and win projection |
-| `GET` | `/api/matches/:id` | Public | Completed provider matches include detailed scorecard innings, batting contributions, and bowling figures |
-| `GET` | `/api/matches` | Public | Match cards for live, scheduled, completed, and provider-synchronized matches |
-| `POST` | `/api/matches/:id/chat` | Bearer | `{text}`, `5 msgs / 10s` per user (`429`), moderated (`422`) |
-| `GET` | `/api/matches/:id/chat` | Public | Last 50 non-flagged chat messages |
-| `POST` | `/api/matches/:id/ask` | Public | `{question}` → `{"answer":"..."}` |
-| `POST` | `/api/matches/:id/simulate` | Admin | Optional `{action: "step"\|"start"\|"stop"\|"pause"\|"resume"\|"wicket"}` |
-| `GET` | `/api/matches/:id/catchup?since=<seq>` | Public | Grounded "What did I miss?" summary |
-| `GET` | `/api/matches/:id/summaries` | Public | Recent AI innings summaries with 3 highlights |
-| `GET` | `/api/matches/:id/admin/stats` | Admin | Connected fans, delivery latency, simulator status |
-
-## Tests & Load Test
-
-```bash
-npm test                                                                          # 40 Vitest + Supertest tests
-npm run typecheck                                                                 # Shared + API strict TS check
-npm run typecheck --workspace=@krikbuzz/web                                       # Web strict TS check
-npm run build && npm run build --workspace=@krikbuzz/web                          # Production builds
-npm run load-test -- --url ws://localhost:4000/ws --match demo --clients 50 --duration 15
-```
-
-## Architecture
-
-- **`packages/shared`**: Zod validation schemas, DTO contracts, cricket scoring rules (`isLegalDelivery`, `formatOvers`, `calculateRunRate`, `computeMatchScore`), and prediction bucket scoring (`scorePredictionBucket`).
-- **`apps/api`**:
-  - **Persistence-before-broadcast**: Every ball is inserted inside a Prisma transaction that atomically increments `Match.lastSeq`. WebSocket broadcasts and async AI commentary only run strictly after the DB commit.
-  - **Looping simulator**: Match `"demo"` bowls every `2.5s`, switches innings 1 → 2, then starts a new `cycleId` while `seq` never resets.
-  - **Moderation & rate limit**: Sliding-window per-user rate limit (`5 / 10s` → `429`) executes *before* moderation (`AI` + normalized word-list fallback → `422`) to prevent abuse of AI quota.
-- **`apps/web`**: Mobile-first Next.js App Router UI with stadium scoreboard, newest-first ball feed with async commentary, over predictions, live leaderboard, realtime chat, grounded Ask box (with Web Speech API voice input + text fallback), "What did I miss?" catch-up banner, opt-in wicket notifications, offline-capable PWA shell, and role-gated Admin Dashboard.
-  - Match insight slides provide a live win projection, swipeable team Playing XI, and team batting/bowling scorecards with player and bowler totals.
-  - The demo match page includes a prominent back-to-matches control and polished responsive visual effects.
-  - The authenticated home page lists live/scheduled/completed match cards. Clicking a card opens `/match/:id`; demo matches use the full realtime match centre, while provider-synchronized matches show live external scores or scheduled start times.
-- **Real-match provider sync**: `CricketMatchSyncService` polls a CricAPI-compatible `currentMatches` endpoint, upserts live/scheduled/completed matches into PostgreSQL, and refreshes provider score/status every `CRICKET_SYNC_INTERVAL_MS`. The demo simulator remains separate and continues to run only for the demo match.
-  - Completed provider matches use `match_scorecard` to store innings batting and bowling figures. Clicking a completed match panel opens a dedicated results page with winner/margin, team scores, player contributions, and bowling figures.
+- API 1: `http://localhost:4000`
+- API 2: `http://localhost:4001`
+- PostgreSQL and Redis are shared.
+- Redis pub/sub distributes match events.
+- Redis leader election ensures only one API runs the simulator.
 
 ## Deployment
 
-A Render Blueprint is provided at [render.yaml](file:///d:/INDIA_OPENAI/render.yaml) using [apps/api/Dockerfile](file:///d:/INDIA_OPENAI/apps/api/Dockerfile) (always-on `starter` web service + PostgreSQL + Redis + `/api/health` health check).
+The repository includes:
 
-1. Push the repository to GitHub/GitLab.
-2. In Render, choose **New → Blueprint** and select the repo.
-3. Supply `CORS_ORIGIN`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (and optional `GEMINI_API_KEY` or `GROQ_API_KEY`).
-4. Run `npm run db:push && npm run db:seed` once from the Render Shell.
-5. Deploy `apps/web` (e.g. Vercel) pointing `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_WS_URL` at the deployed API.
+- `apps/api/Dockerfile`
+- `docker-compose.yml`
+- `render.yaml`
 
-## Design Questions
+Production requirements:
 
-### 1. How reconnect works
+1. Set production `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN`, and admin credentials.
+2. Set provider keys and URLs if real-match synchronization is needed.
+3. Run `npm run db:push` and `npm run db:seed`.
+4. Deploy the frontend with production API and WebSocket URLs.
+5. Configure HTTPS/WSS and production CORS.
 
-When a client connects or reconnects to `WS /ws?matchId=<id>&since=<seq>`:
-1. **Subscribe & buffer first**: The server registers the socket in the match room with `replaying = true` and `buffer = []` *before* querying PostgreSQL. Any live ball emitted while the DB query is in flight is buffered instead of sent out of order.
-2. **Replay from DB**: The server reads all persisted balls with `seq > since` ordered `seq ASC` and streams them while advancing `client.lastSentSeq`.
-3. **Deduplicate & flush synchronously**: Buffered balls are sorted by `seq`, any ball with `seq <= client.lastSentSeq` is dropped, remaining buffered balls and non-ball events are flushed in one synchronous turn, `replaying` becomes `false`, and `{ type: "ready", lastSeq, replayedCount, score }` is sent.
+## Scaling limits
 
-Result: strictly increasing `seq` order, **zero gaps** (because subscription happened before the DB read), and **zero duplicates** (because every send checks `seq > lastSentSeq`).
+The current single-node design is suitable for a demo and moderate fan counts. At 100,000 fans, the first bottlenecks would be:
 
-### 2. How AI is stopped from inventing stats
+- Single-process WebSocket serialization and file descriptors
+- PostgreSQL reconnect-storm reads
+- Per-process chat rate-limit state
+- Bulk prediction scoring
+- AI moderation quota
 
-- **No model-written SQL**: The model never generates or executes SQL. For `POST /api/matches/:id/ask`, the model only selects a Zod-validated `queryId` from 11 predefined, strictly typed queries (`match_score`, `current_over`, `last_over`, `wickets_summary`, `boundaries_summary`, `extras_summary`, `top_batters`, `top_bowlers`, `player_stats`, `recent_balls`, `prediction_leaderboard`) or `unsupported`.
-- **DB computes every number**: All runs, wickets, strike rates, economies, boundaries, extras, and leaderboard rankings are computed deterministically in TypeScript from persisted DB rows.
-- **Grounded wording & refusal**: The model only words the computed JSON facts into 1–2 sentences. Questions outside match data (weather, salaries, predictions of future winners, SQL/prompt injection) return a clear refusal without calling the model or inventing facts.
-- **Output sanitization & fallback**: Raw JSON or SQL-like strings from a misbehaving model are discarded in favour of deterministic template wording.
-- **Single-ball commentary isolation**: Ball commentary receives *only* that single ball's JSON facts (never match history or series context), preventing fabricated totals or streaks.
+Recommended next steps:
 
-### 3. What breaks first at 100,000 fans
+- WebSocket gateway nodes behind an L4/L7 load balancer
+- Redis Cluster, NATS, or Kafka fan-out
+- Redis distributed rate limiting
+- Cached replay and score snapshots
+- PgBouncer and read replicas
+- Worker queue for prediction scoring
+- Slow-client backpressure and eviction
 
-1. **Single-node WebSocket fan-out & event loop saturation**: Serializing and writing JSON frames to 100k sockets inside one Node process exhausts CPU, memory buffers (~20–50 KB per socket = 2–5 GB RAM), and file descriptors before bandwidth is even maxed out.
-   - *Fix*: Horizontally scale WS gateway nodes behind an L4/L7 load balancer, serialize each ball payload **once** per node (not per socket), use Redis Cluster / NATS / Kafka for fan-out, and enforce backpressure/slow-client eviction.
-2. **PostgreSQL read pressure on reconnect storms**: If 100k clients drop during a wicket spike and all reconnect simultaneously with `?since=<seq>` + `GET /api/matches/:id`, PostgreSQL gets hammered by identical `getBallsSince` and `computeMatchScore` queries.
-   - *Fix*: Cache recent balls (e.g. a Redis sorted set keyed by `seq`) and current match score snapshot in Redis, add read replicas, jitter client reconnect backoff, and put PgBouncer in front of Postgres.
-3. **Chat moderation & AI rate limits**: Even a small % of 100k fans chatting hits LLM API quotas instantly.
-   - *Fix*: Distributed Redis sliding-window rate limiter, fast local/dedicated classifier before LLM escalation, and batched async commentary (one generation per ball regardless of fan count — already O(1) with audience size!).
-4. **In-memory rate limiter & prediction scoring**: The Phase 4 `SlidingWindowRateLimiter` is per-process and would allow `5 * N` messages across `N` API nodes.
-   - *Fix*: Move rate-limit counters to Redis (Lua sliding window or token bucket) and score over predictions in a dedicated worker queue (`BullMQ`) so bulk DB updates never block the broadcast path.
+## Security notes
 
-## Assumptions
+- Never commit `.env` files or API keys.
+- Use a long, random production JWT secret.
+- Use HTTPS/WSS in production.
+- Restrict CORS origins.
+- Rotate provider and AI keys when exposed.
+- Keep database credentials outside source control.
 
-- Match `"demo"` uses simulated T20 rosters (`IND` vs `AUS`, `20` overs per innings) and loops continuously with new `cycleId` values so the match centre is always live.
-- Over numbers are 1-indexed (`1..oversLimit`) so fans predict `"over": 1` before ball 1 is bowled; ball display labels use standard cricket notation (`0.1`, `0.2`, ..., `1.0`).
-- Local PostgreSQL/Redis are started via Docker Compose; automated unit/integration tests run against in-memory repository implementations so `npm test` passes deterministically in seconds without external services.
-- Browser Web Push wicket alerts use the native `Notification` API / Service Worker `showNotification` (opt-in from the header bell button) without requiring hardcoded VAPID keys.
+## License
+
+This project is private and intended for the INDIA_OPENAI development environment.
