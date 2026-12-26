@@ -21,4 +21,4 @@ RUN npm run build --workspace=@krikbuzz/api
 ENV NODE_ENV=production
 EXPOSE 4000
 
-CMD ["node", "apps/api/dist/server.js"]
+CMD ["sh", "-c", "npm run db:push --workspace=@krikbuzz/api && npm run db:seed --workspace=@krikbuzz/api && node apps/api/dist/server.js"]
